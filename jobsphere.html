@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JobSphere — AI Job Hunter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   RESET & ROOT
+═══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #04040a;
+  --bg2:       #080812;
+  --panel:     rgba(12,12,24,0.85);
+  --panel2:    rgba(18,18,36,0.9);
+  --border:    rgba(255,255,255,0.06);
+  --border2:   rgba(139,92,246,0.35);
+  --violet:    #8b5cf6;
+  --violet-l:  #a78bfa;
+  --amber:     #f59e0b;
+  --amber-l:   #fcd34d;
+  --cyan:      #22d3ee;
+  --green:     #4ade80;
+  --red:       #f87171;
+  --text:      #f1f0ff;
+  --text-mid:  rgba(241,240,255,0.65);
+  --text-dim:  rgba(241,240,255,0.35);
+  --glow-v:    rgba(139,92,246,0.3);
+  --glow-a:    rgba(245,158,11,0.25);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  cursor: default;
+}
+
+/* ═══════════════════════════════════════════
+   CANVAS BACKGROUND
+═══════════════════════════════════════════ */
+#bgCanvas {
+  position: fixed; inset: 0; z-index: 0;
+  pointer-events: none;
+}
+
+/* ═══════════════════════════════════════════
+   GRAIN OVERLAY
+═══════════════════════════════════════════ */
+.grain {
+  position: fixed; inset: -50%; z-index: 1;
+  width: 200%; height: 200%;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none; opacity: 0.4;
+  animation: grainShift 8s steps(10) infinite;
+}
+@keyframes grainShift {
+  0%   { transform: translate(0, 0); }
+  10%  { transform: translate(-2%, -3%); }
+  20%  { transform: translate(3%, 1%); }
+  30%  { transform: translate(-1%, 4%); }
+  40%  { transform: translate(2%, -2%); }
+  50%  { transform: translate(-3%, 2%); }
+  60%  { transform: translate(1%, -4%); }
+  70%  { transform: translate(3%, 3%); }
+  80%  { transform: translate(-2%, 1%); }
+  90%  { transform: translate(2%, -1%); }
+  100% { transform: translate(0, 0); }
+}
+
+/* ═══════════════════════════════════════════
+   LAYOUT
+═══════════════════════════════════════════ */
+.app {
+  position: relative; z-index: 2;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+}
+
+/* ═══════════════════════════════════════════
+   HEADER
+═══════════════════════════════════════════ */
+header {
+  position: sticky; top: 0; z-index: 200;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 48px; height: 64px;
+  background: rgba(4,4,10,0.75);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+
+.logo {
+  display: flex; align-items: center; gap: 12px;
+}
+.logo-mark {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--violet), var(--amber));
+  border-radius: 10px;
+  display: grid; place-items: center;
+  font-size: 16px;
+  box-shadow: 0 0 20px var(--glow-v);
+}
+.logo-text {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 26px; letter-spacing: 2px;
+  background: linear-gradient(90deg, var(--violet-l), var(--text));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+
+.header-right { display: flex; align-items: center; gap: 16px; }
+
+.status-pill {
+  display: flex; align-items: center; gap: 7px;
+  padding: 6px 14px; border-radius: 20px;
+  border: 1px solid rgba(74,222,128,0.3);
+  background: rgba(74,222,128,0.07);
+  font-size: 12px; font-weight: 500; color: var(--green);
+  letter-spacing: 0.5px;
+}
+.status-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  animation: blink 2s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+.nav-link {
+  font-size: 13px; font-weight: 500; color: var(--text-mid);
+  text-decoration: none; letter-spacing: 0.3px;
+  transition: color 0.2s;
+  padding: 6px 12px; border-radius: 8px;
+}
+.nav-link:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+
+/* ═══════════════════════════════════════════
+   HERO
+═══════════════════════════════════════════ */
+.hero {
+  padding: 88px 48px 56px;
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center;
+  position: relative;
+}
+
+/* Horizontal glow line */
+.hero::after {
+  content: '';
+  position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 600px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--violet), transparent);
+  opacity: 0.4;
+}
+
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 11px; font-weight: 600; letter-spacing: 2.5px;
+  text-transform: uppercase; color: var(--violet-l);
+  margin-bottom: 24px;
+  opacity: 0; animation: riseIn 0.7s 0.1s forwards;
+}
+.hero-eyebrow span {
+  width: 28px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--violet-l));
+}
+.hero-eyebrow span:last-child {
+  background: linear-gradient(90deg, var(--violet-l), transparent);
+}
+
+.hero-h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(64px, 9vw, 120px);
+  line-height: 0.92; letter-spacing: 3px;
+  margin-bottom: 10px;
+  opacity: 0; animation: riseIn 0.7s 0.2s forwards;
+}
+.hero-h1 .line1 {
+  background: linear-gradient(90deg, var(--text) 40%, var(--violet-l));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  display: block;
+}
+.hero-h1 .line2 {
+  background: linear-gradient(90deg, var(--amber), var(--amber-l) 60%, var(--text));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  display: block;
+}
+
+.hero-sub {
+  max-width: 520px;
+  font-size: 16px; font-weight: 300; color: var(--text-mid);
+  line-height: 1.7; margin-bottom: 56px; margin-top: 20px;
+  opacity: 0; animation: riseIn 0.7s 0.35s forwards;
+}
+
+@keyframes riseIn {
+  from { opacity:0; transform: translateY(20px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+
+/* ═══════════════════════════════════════════
+   SEARCH PANEL
+═══════════════════════════════════════════ */
+.search-container {
+  width: 100%; max-width: 820px;
+  opacity: 0; animation: riseIn 0.7s 0.5s forwards;
+}
+
+.search-panel {
+  background: var(--panel);
+  border: 1px solid var(--border2);
+  border-radius: 24px;
+  padding: 36px;
+  backdrop-filter: blur(24px);
+  box-shadow:
+    0 0 0 1px rgba(139,92,246,0.1),
+    0 40px 80px rgba(0,0,0,0.6),
+    inset 0 1px 0 rgba(255,255,255,0.06);
+  position: relative; overflow: hidden;
+}
+
+/* top shimmer line */
+.search-panel::before {
+  content: '';
+  position: absolute; top: 0; left: 10%; right: 10%; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--violet), var(--amber), transparent);
+  opacity: 0.6;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px; margin-bottom: 22px;
+}
+.form-full { grid-column: 1 / -1; }
+
+.field-wrap { display: flex; flex-direction: column; gap: 8px; }
+
+.field-label {
+  font-size: 10px; font-weight: 600;
+  letter-spacing: 2px; text-transform: uppercase;
+  color: var(--text-dim);
+  display: flex; align-items: center; gap: 6px;
+}
+.field-label-icon { font-size: 13px; }
+
+.field-input, .field-select {
+  width: 100%;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 18px;
+  color: var(--text);
+  font-family: 'Outfit', sans-serif; font-size: 14px; font-weight: 400;
+  outline: none;
+  transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+  appearance: none;
+}
+.field-input::placeholder { color: var(--text-dim); }
+.field-input:focus, .field-select:focus {
+  border-color: var(--border2);
+  background: rgba(139,92,246,0.06);
+  box-shadow: 0 0 0 3px rgba(139,92,246,0.15), 0 0 20px rgba(139,92,246,0.1);
+}
+.field-input.err { border-color: rgba(248,113,113,0.5); box-shadow: 0 0 0 3px rgba(248,113,113,0.12); }
+
+.select-wrap { position: relative; }
+.select-wrap::after {
+  content: '⌄'; position: absolute; right: 16px; top: 50%;
+  transform: translateY(-52%);
+  color: var(--text-dim); pointer-events: none; font-size: 16px;
+}
+
+/* ═══════════════════════════════════════════
+   SEARCH BUTTON
+═══════════════════════════════════════════ */
+.search-btn {
+  width: 100%; padding: 17px;
+  background: linear-gradient(135deg, var(--violet) 0%, #6d28d9 50%, var(--violet) 100%);
+  background-size: 200% 200%;
+  border: none; border-radius: 14px;
+  color: #fff; font-family: 'Bebas Neue', sans-serif;
+  font-size: 20px; letter-spacing: 3px;
+  cursor: pointer;
+  position: relative; overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.3s;
+  box-shadow: 0 4px 24px rgba(109,40,217,0.5), 0 0 0 1px rgba(139,92,246,0.3);
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+}
+.search-btn::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.12) 50%, transparent 100%);
+  transform: translateX(-100%);
+  transition: transform 0s;
+}
+.search-btn:not(:disabled):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 40px rgba(109,40,217,0.65), 0 0 0 1px rgba(139,92,246,0.5);
+  animation: btnGradient 3s ease infinite;
+}
+.search-btn:not(:disabled):hover::before {
+  animation: shimmerSlide 1s 0.1s ease forwards;
+}
+@keyframes shimmerSlide {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%); }
+}
+@keyframes btnGradient {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+.search-btn:active:not(:disabled) { transform: translateY(0); }
+.search-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn-icon { font-size: 20px; }
+
+/* ═══════════════════════════════════════════
+   PROGRESS
+═══════════════════════════════════════════ */
+.progress-wrap {
+  margin-top: 20px; display: none;
+}
+.progress-wrap.active { display: block; }
+
+.progress-track {
+  height: 3px; background: rgba(255,255,255,0.06);
+  border-radius: 3px; overflow: hidden; margin-bottom: 12px;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--violet), var(--amber), var(--cyan));
+  border-radius: 3px; width: 0%;
+  animation: progressFlow 90s cubic-bezier(0.1,0,0.2,1) forwards;
+  box-shadow: 0 0 8px var(--violet);
+}
+@keyframes progressFlow { 0%{width:0%} 70%{width:82%} 100%{width:82%} }
+
+.progress-steps {
+  display: flex; justify-content: space-between;
+}
+.progress-step {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--text-dim);
+  transition: color 0.3s;
+}
+.progress-step.done { color: var(--green); }
+.progress-step.active { color: var(--violet-l); }
+.step-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: currentColor;
+}
+.progress-step.active .step-dot {
+  box-shadow: 0 0 8px currentColor;
+  animation: blink 1s ease-in-out infinite;
+}
+
+/* ═══════════════════════════════════════════
+   ERROR
+═══════════════════════════════════════════ */
+.err-msg {
+  margin-top: 16px; display: none;
+  background: rgba(248,113,113,0.08);
+  border: 1px solid rgba(248,113,113,0.25);
+  border-radius: 12px; padding: 14px 18px;
+  font-size: 13px; color: var(--red);
+  display: none; align-items: center; gap: 10px;
+}
+.err-msg.visible { display: flex; animation: riseIn 0.3s forwards; }
+
+/* ═══════════════════════════════════════════
+   STATS ROW
+═══════════════════════════════════════════ */
+.stats-row {
+  display: none; margin-top: 20px;
+  gap: 12px; grid-template-columns: repeat(3, 1fr);
+}
+.stats-row.visible { display: grid; animation: riseIn 0.4s forwards; }
+
+.stat-card {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 14px; padding: 18px;
+  text-align: center;
+  position: relative; overflow: hidden;
+}
+.stat-card::before {
+  content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+}
+.stat-card:nth-child(1)::before { background: var(--violet); }
+.stat-card:nth-child(2)::before { background: var(--amber); }
+.stat-card:nth-child(3)::before { background: var(--green); }
+
+.stat-num {
+  font-family: 'Bebas Neue', sans-serif; font-size: 36px;
+  letter-spacing: 2px; line-height: 1;
+  margin-bottom: 4px;
+}
+.stat-card:nth-child(1) .stat-num { color: var(--violet-l); }
+.stat-card:nth-child(2) .stat-num { color: var(--amber-l); }
+.stat-card:nth-child(3) .stat-num { color: var(--green); }
+
+.stat-label {
+  font-size: 10px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 1.5px;
+  color: var(--text-dim);
+}
+
+/* ═══════════════════════════════════════════
+   RESULTS
+═══════════════════════════════════════════ */
+.results-wrap {
+  padding: 52px 48px 80px;
+  max-width: 900px; margin: 0 auto; width: 100%;
+  display: none;
+}
+.results-wrap.visible { display: block; }
+
+.results-header {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-bottom: 28px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.results-title {
+  font-family: 'Bebas Neue', sans-serif; font-size: 28px;
+  letter-spacing: 2px; color: var(--text);
+}
+.results-meta { font-size: 13px; color: var(--text-dim); }
+.results-meta strong { color: var(--amber-l); font-weight: 600; }
+
+/* Job cards */
+.job-list { display: flex; flex-direction: column; gap: 12px; }
+
+.job-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 18px; padding: 24px 28px;
+  display: grid; grid-template-columns: 1fr auto;
+  gap: 16px; align-items: center;
+  text-decoration: none; color: inherit;
+  position: relative; overflow: hidden;
+  transition: border-color 0.25s, transform 0.2s, box-shadow 0.25s;
+  opacity: 0; transform: translateY(10px);
+  animation: cardReveal 0.4s forwards;
+  backdrop-filter: blur(10px);
+}
+@keyframes cardReveal {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Left accent bar */
+.job-card::before {
+  content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, var(--violet), var(--amber));
+  opacity: 0; transition: opacity 0.25s;
+}
+.job-card:hover {
+  border-color: rgba(139,92,246,0.3);
+  transform: translateX(6px);
+  box-shadow: 0 8px 40px rgba(0,0,0,0.5), -4px 0 20px rgba(139,92,246,0.15);
+}
+.job-card:hover::before { opacity: 1; }
+
+.job-main {}
+.job-title {
+  font-family: 'Outfit', sans-serif; font-size: 16px; font-weight: 600;
+  color: var(--text); margin-bottom: 5px; line-height: 1.3;
+}
+.job-company {
+  font-size: 13px; font-weight: 500; color: var(--violet-l);
+  margin-bottom: 14px;
+}
+.job-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 500; letter-spacing: 0.3px;
+  padding: 4px 11px; border-radius: 20px;
+  border: 1px solid;
+}
+.tag-loc {
+  color: var(--cyan); border-color: rgba(34,211,238,0.25);
+  background: rgba(34,211,238,0.07);
+}
+.tag-exp {
+  color: var(--amber-l); border-color: rgba(245,158,11,0.25);
+  background: rgba(245,158,11,0.07);
+}
+.tag-date {
+  color: var(--text-dim); border-color: var(--border);
+  background: transparent;
+}
+
+.job-side { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+
+.apply-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 10px 20px; border-radius: 10px;
+  background: linear-gradient(135deg, rgba(139,92,246,0.2), rgba(245,158,11,0.1));
+  border: 1px solid rgba(139,92,246,0.35);
+  color: var(--violet-l); font-size: 13px; font-weight: 600;
+  text-decoration: none; white-space: nowrap;
+  transition: background 0.2s, box-shadow 0.2s, color 0.2s;
+}
+.apply-btn:hover {
+  background: linear-gradient(135deg, rgba(139,92,246,0.4), rgba(245,158,11,0.2));
+  box-shadow: 0 0 20px rgba(139,92,246,0.3);
+  color: #fff;
+}
+.apply-arrow { font-style: normal; transition: transform 0.2s; }
+.apply-btn:hover .apply-arrow { transform: translate(2px,-2px); }
+
+/* ═══════════════════════════════════════════
+   EMPTY STATE
+═══════════════════════════════════════════ */
+.empty {
+  text-align: center; padding: 64px 24px; display: none;
+}
+.empty.visible { display: block; animation: riseIn 0.4s forwards; }
+.empty-icon {
+  font-size: 56px; margin-bottom: 20px; opacity: 0.35;
+  display: block;
+}
+.empty-title {
+  font-family: 'Bebas Neue', sans-serif; font-size: 28px;
+  letter-spacing: 2px; color: var(--text-mid); margin-bottom: 8px;
+}
+.empty-sub { font-size: 14px; color: var(--text-dim); }
+
+/* ═══════════════════════════════════════════
+   FOOTER
+═══════════════════════════════════════════ */
+footer {
+  margin-top: auto;
+  padding: 28px 48px;
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.footer-logo {
+  font-family: 'Bebas Neue', sans-serif; font-size: 18px;
+  letter-spacing: 2px; color: var(--text-dim);
+}
+.footer-copy {
+  font-size: 12px; color: var(--text-dim);
+}
+.footer-copy span { color: var(--violet-l); }
+.footer-powered {
+  font-size: 11px; color: var(--text-dim);
+  display: flex; align-items: center; gap: 6px;
+}
+.n8n-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 6px;
+  background: rgba(255,100,50,0.12); border: 1px solid rgba(255,100,50,0.25);
+  color: #ff6432; font-size: 11px; font-weight: 600;
+}
+
+/* ═══════════════════════════════════════════
+   SCROLLBAR
+═══════════════════════════════════════════ */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: rgba(139,92,246,0.3); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(139,92,246,0.5); }
+
+/* ═══════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════ */
+@media (max-width: 680px) {
+  header { padding: 0 20px; }
+  .hero { padding: 56px 20px 40px; }
+  .hero-h1 { font-size: 60px; }
+  .search-panel { padding: 24px 20px; }
+  .form-grid { grid-template-columns: 1fr; }
+  .results-wrap { padding: 40px 20px 60px; }
+  .job-card { grid-template-columns: 1fr; }
+  .job-side { align-items: flex-start; }
+  footer { flex-direction: column; gap: 12px; text-align: center; padding: 24px 20px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Particle canvas -->
+<canvas id="bgCanvas"></canvas>
+<div class="grain"></div>
+
+<div class="app">
+
+  <!-- ── HEADER ── -->
+  <header>
+    <div class="logo">
+      <div class="logo-mark">⚡</div>
+      <div class="logo-text">JobSphere</div>
+    </div>
+    <div class="header-right">
+      <div class="status-pill">
+        <div class="status-dot"></div>
+        Agent Live
+      </div>
+      <a class="nav-link" href="https://docs.google.com/spreadsheets/d/1ZE7m6DClOkZ4fZ6g0Wluy0c4uYBd1S5HpFQY_atTKv4" target="_blank">📊 View Sheet</a>
+    </div>
+  </header>
+
+  <!-- ── HERO ── -->
+  <div class="hero">
+    <div class="hero-eyebrow">
+      <span></span>
+      LinkedIn AI Agent · Powered by n8n
+      <span></span>
+    </div>
+    <h1 class="hero-h1">
+      <span class="line1">Hunt Smarter.</span>
+      <span class="line2">Land Faster.</span>
+    </h1>
+    <p class="hero-sub">
+      Our AI agent scrapes LinkedIn in real-time, classifies roles by experience level,
+      and saves every match to your Google Sheet — all from one search.
+    </p>
+
+    <!-- ── SEARCH PANEL ── -->
+    <div class="search-container">
+      <div class="search-panel">
+        <div class="form-grid">
+
+          <!-- Job Title -->
+          <div class="field-wrap form-full">
+            <label class="field-label" for="jobTitle">
+              <span class="field-label-icon">💼</span> Job Title / Keywords
+            </label>
+            <input class="field-input" id="jobTitle" type="text"
+              placeholder="Frontend Developer, Data Scientist, Product Manager…" />
+          </div>
+
+          <!-- Location -->
+          <div class="field-wrap">
+            <label class="field-label" for="location">
+              <span class="field-label-icon">📍</span> Location
+            </label>
+            <input class="field-input" id="location" type="text"
+              placeholder="Delhi, Bangalore, Remote…" />
+          </div>
+
+          <!-- Experience -->
+          <div class="field-wrap">
+            <label class="field-label" for="experience">
+              <span class="field-label-icon">🎯</span> Experience Level
+            </label>
+            <div class="select-wrap">
+              <select class="field-select" id="experience">
+                <option value="Any">Any Level</option>
+                <option value="Fresher">Fresher / Entry</option>
+                <option value="1-3">1–3 Years</option>
+                <option value="3-5">3–5 Years</option>
+                <option value="5+">5+ Years Senior</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Max Results -->
+          <div class="field-wrap">
+            <label class="field-label" for="maxResults">
+              <span class="field-label-icon">📊</span> Max Results
+            </label>
+            <div class="select-wrap">
+              <select class="field-select" id="maxResults">
+                <option value="10">10 jobs</option>
+                <option value="20">20 jobs</option>
+                <option value="30">30 jobs</option>
+                <option value="50">50 jobs</option>
+              </select>
+            </div>
+          </div>
+
+        </div>
+
+        <button class="search-btn" id="searchBtn" onclick="runSearch()">
+          <span class="btn-icon">⚡</span>
+          <span id="btnText">LAUNCH AI SEARCH</span>
+        </button>
+
+        <!-- Progress -->
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="progress-steps">
+            <div class="progress-step done" id="step1">
+              <div class="step-dot"></div> Trigger sent
+            </div>
+            <div class="progress-step active" id="step2">
+              <div class="step-dot"></div> Scraping LinkedIn
+            </div>
+            <div class="progress-step" id="step3">
+              <div class="step-dot"></div> Classifying roles
+            </div>
+            <div class="progress-step" id="step4">
+              <div class="step-dot"></div> Saving to sheet
+            </div>
+          </div>
+        </div>
+
+        <!-- Error -->
+        <div class="err-msg" id="errMsg">
+          ⚠️ <span id="errText">Could not reach the agent. Make sure the workflow is Published in n8n.</span>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-row" id="statsRow">
+        <div class="stat-card">
+          <div class="stat-num" id="statScraped">0</div>
+          <div class="stat-label">Scraped</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="statMatched">0</div>
+          <div class="stat-label">Matched</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">✓</div>
+          <div class="stat-label">Saved to Sheet</div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /hero -->
+
+  <!-- ── RESULTS ── -->
+  <div class="results-wrap" id="resultsWrap">
+    <div class="results-header">
+      <div class="results-title">Search Results</div>
+      <div class="results-meta" id="resultsMeta"></div>
+    </div>
+    <div class="job-list" id="jobList"></div>
+    <div class="empty" id="emptyState">
+      <span class="empty-icon">🔭</span>
+      <div class="empty-title">No Matches Found</div>
+      <div class="empty-sub">Try broadening your experience filter or using different keywords.</div>
+    </div>
+  </div>
+
+  <!-- ── FOOTER ── -->
+  <footer>
+    <div class="footer-logo">JobSphere</div>
+    <div class="footer-copy">Built with <span>♥</span> for job seekers · 2026</div>
+    <div class="footer-powered">
+      Powered by
+      <span class="n8n-badge">n8n</span>
+      × LinkedIn × Google Sheets
+    </div>
+  </footer>
+
+</div><!-- /app -->
+
+<!-- ═══════════════ PARTICLE CANVAS ═══════════════ -->
+<script>
+(function() {
+  const canvas = document.getElementById('bgCanvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+  const COLORS = ['#8b5cf6','#a78bfa','#f59e0b','#22d3ee'];
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function mkParticle() {
+    return {
+      x: Math.random() * W, y: Math.random() * H,
+      r: Math.random() * 1.2 + 0.3,
+      vx: (Math.random() - 0.5) * 0.15,
+      vy: (Math.random() - 0.5) * 0.15,
+      alpha: Math.random() * 0.4 + 0.1,
+      color: COLORS[Math.floor(Math.random() * COLORS.length)]
+    };
+  }
+
+  function init() {
+    resize();
+    particles = Array.from({length: 120}, mkParticle);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Draw connections
+    for (let i = 0; i < particles.length; i++) {
+      for (let j = i + 1; j < particles.length; j++) {
+        const dx = particles[i].x - particles[j].x;
+        const dy = particles[i].y - particles[j].y;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 120) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(139,92,246,${0.06 * (1 - dist/120)})`;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Draw particles
+    particles.forEach(p => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = p.alpha;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0 || p.x > W) p.vx *= -1;
+      if (p.y < 0 || p.y > H) p.vy *= -1;
+    });
+
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize', resize);
+  init(); draw();
+})();
+</script>
+
+<!-- ═══════════════ SEARCH LOGIC ═══════════════ -->
+<script>
+// ── CONFIG: your n8n webhook URL ──
+const WEBHOOK_URL = 'https://compacta.app.n8n.cloud/webhook/job-search';
+
+// ── STEP ANIMATOR ──
+let stepTimer = null;
+function animateSteps() {
+  const steps = ['step1','step2','step3','step4'];
+  let idx = 1;
+  stepTimer = setInterval(() => {
+    if (idx >= steps.length) { clearInterval(stepTimer); return; }
+    document.getElementById(steps[idx - 1]).classList.remove('active');
+    document.getElementById(steps[idx - 1]).classList.add('done');
+    if (idx < steps.length) {
+      document.getElementById(steps[idx]).classList.add('active');
+    }
+    idx++;
+  }, 22000); // Every ~22s move to next step
+}
+
+// ── FORMAT DATE ──
+function fmtDate(str) {
+  if (!str) return null;
+  try {
+    const d = new Date(str);
+    if (isNaN(d)) return str;
+    return d.toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+  } catch { return str; }
+}
+
+// ── RESET STEPS ──
+function resetSteps() {
+  clearInterval(stepTimer);
+  ['step1','step2','step3','step4'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.classList.remove('done','active');
+    if (i === 0) el.classList.add('done');
+    if (i === 1) el.classList.add('active');
+  });
+}
+
+// ── MAIN SEARCH ──
+async function runSearch() {
+  const jobTitle    = document.getElementById('jobTitle').value.trim();
+  const location    = document.getElementById('location').value.trim();
+  const experience  = document.getElementById('experience').value;
+  const maxResults  = parseInt(document.getElementById('maxResults').value);
+
+  // Validate
+  let hasErr = false;
+  ['jobTitle','location'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el.value.trim()) {
+      el.classList.add('err');
+      setTimeout(() => el.classList.remove('err'), 2500);
+      hasErr = true;
+    }
+  });
+  if (hasErr) return;
+
+  // ── UI: loading state ──
+  const btn     = document.getElementById('searchBtn');
+  const btnText = document.getElementById('btnText');
+  btn.disabled  = true;
+  btnText.textContent = 'AGENT WORKING…';
+
+  document.getElementById('progressWrap').classList.add('active');
+  document.getElementById('errMsg').classList.remove('visible');
+  document.getElementById('statsRow').classList.remove('visible');
+  document.getElementById('resultsWrap').classList.remove('visible');
+  document.getElementById('emptyState').classList.remove('visible');
+
+  // Restart progress bar animation
+  const fill = document.getElementById('progressFill');
+  fill.style.animation = 'none';
+  void fill.offsetWidth;
+  fill.style.animation = 'progressFlow 90s cubic-bezier(0.1,0,0.2,1) forwards';
+
+  resetSteps();
+  animateSteps();
+
+  try {
+    const res = await fetch(WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jobTitle, location, experience, maxResults })
+    });
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+
+    const raw = await res.json();
+
+    // Normalise response shape
+    let jobs = [];
+    if (Array.isArray(raw)) {
+      jobs = raw.map(item => item.json || item);
+    } else if (raw && raw.json) {
+      jobs = [raw.json];
+    } else if (raw && typeof raw === 'object') {
+      jobs = [raw];
+    }
+    jobs = jobs.filter(j => j && (j.title || j.Title));
+
+    renderResults(jobs, maxResults);
+
+  } catch (err) {
+    console.error('Agent error:', err);
+    document.getElementById('errText').textContent =
+      err.message.includes('Failed to fetch')
+        ? 'Cannot reach the agent. Check your internet connection and that the workflow is Published.'
+        : `Error: ${err.message}`;
+    document.getElementById('errMsg').classList.add('visible');
+  } finally {
+    btn.disabled = false;
+    btnText.textContent = 'LAUNCH AI SEARCH';
+    document.getElementById('progressWrap').classList.remove('active');
+    clearInterval(stepTimer);
+  }
+}
+
+// ── RENDER RESULTS ──
+function renderResults(jobs, requested) {
+  const wrap = document.getElementById('resultsWrap');
+  const list = document.getElementById('jobList');
+  const meta = document.getElementById('resultsMeta');
+  const empty = document.getElementById('emptyState');
+
+  // Stats
+  document.getElementById('statScraped').textContent = requested;
+  document.getElementById('statMatched').textContent = jobs.length;
+  document.getElementById('statsRow').classList.add('visible');
+
+  wrap.classList.add('visible');
+  list.innerHTML = '';
+  empty.classList.remove('visible');
+
+  if (jobs.length === 0) {
+    empty.classList.add('visible');
+    meta.innerHTML = '';
+    return;
+  }
+
+  meta.innerHTML = `<strong>${jobs.length}</strong> opportunities found`;
+
+  jobs.forEach((job, i) => {
+    const title   = job.title   || job.Title   || 'Untitled Role';
+    const company = job.company || job.Company || 'Company not listed';
+    const loc     = job.location|| job.Location|| '';
+    const exp     = job.experience || job.Experience || '';
+    const link    = job.link    || job.Link    || job.jobUrl || '';
+    const posted  = fmtDate(job.postedAt || job.PostedAt || job.publishedAt || '');
+
+    const card = document.createElement('a');
+    card.className = 'job-card';
+    card.href   = link || '#';
+    card.target = '_blank';
+    card.rel    = 'noopener noreferrer';
+    card.style.animationDelay = `${i * 0.055}s`;
+
+    card.innerHTML = `
+      <div class="job-main">
+        <div class="job-title">${escHtml(title)}</div>
+        <div class="job-company">${escHtml(company)}</div>
+        <div class="job-tags">
+          ${loc ? `<span class="tag tag-loc">📍 ${escHtml(loc)}</span>` : ''}
+          ${exp && exp !== 'Not specified' ? `<span class="tag tag-exp">🎯 ${escHtml(exp)}</span>` : ''}
+          ${posted ? `<span class="tag tag-date">📅 ${escHtml(posted)}</span>` : ''}
+        </div>
+      </div>
+      <div class="job-side">
+        ${link ? `<a class="apply-btn" href="${escHtml(link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">
+          Apply <em class="apply-arrow">↗</em>
+        </a>` : ''}
+      </div>
+    `;
+    list.appendChild(card);
+  });
+
+  wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ── HTML ESCAPE ──
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── ENTER KEY ──
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !document.getElementById('searchBtn').disabled) runSearch();
+});
+
+// ── REMOVE ERR CLASS ON INPUT ──
+['jobTitle','location'].forEach(id => {
+  document.getElementById(id).addEventListener('input', function() {
+    this.classList.remove('err');
+  });
+});
+</script>
+</body>
+</html>
